@@ -103,6 +103,7 @@ async function main() {
   }
 
   await updateSrcPacks();
+  await localizeSceneThumbs();
 
   printComparisonTable(stats);
   writeComparisonCsv(stats);
@@ -226,32 +227,130 @@ async function processImage(relativePath) {
 async function updateSrcPacks() {
   const repoRoot = path.join(__dirname, '..');
 
-  const files = await globby(['**/*.yml'], {
+  // Pack sources are JSON (src/packs/**), plus module.json and any YAML.
+  const files = await globby(['**/*.json', '**/*.yml', '**/*.yaml'], {
     cwd: repoRoot,
-    ignore: ['node_modules/**', '.github/**'],
+    ignore: [
+      'node_modules/**',
+      '.git/**',
+      '.github/**',
+      'images/**',
+      'images_original/**',
+      'package.json',
+      'package-lock.json',
+    ],
   });
 
+  let totalChanged = 0;
+
   for (const file of files) {
-    // console.log(`looking at file: ${file}`);
     const filePath = path.join(repoRoot, file);
-    let content = fs.readFileSync(filePath, 'utf8');
-    let changed = false;
+    const content = fs.readFileSync(filePath, 'utf8');
+    let changes = 0;
 
     const updated = content.replace(
-      /(["']?)(modules\/covalon\/images\/[^"'\s]+?)\.(png|jpe?g|webp)(\\?["']?)/gi,
-      (match, q1, base, ext, q2) => {
-        const newPath = `${q1}${base}.webp${q2}`;
-        changed = newPath !== match
-        if (changed) console.log(`Changed ${match} to ${newPath}`);
-        return newPath;
+      /(modules\/covalon\/images\/[^"'\s\\]+?)\.(png|jpe?g)(?=$|[\\"'\s,)\]}])/gi,
+      (match, base) => {
+        // Only rewrite if the converted file actually exists, so we never
+        // point a reference at a missing image.
+        const webpOnDisk = path.join(
+          repoRoot,
+          base.replace(/^modules\/covalon\//, '') + '.webp'
+        );
+        if (!fs.existsSync(webpOnDisk)) {
+          console.warn(`Warning: ${file}: ${match} has no .webp counterpart, left unchanged.`);
+          return match;
+        }
+        changes++;
+        vlog(`  ${file}: ${match} -> ${base}.webp`);
+        return `${base}.webp`;
       }
     );
 
-    if (changed) {
+    if (changes > 0) {
       fs.writeFileSync(filePath, updated, 'utf8');
-      console.log(`Updated image references in: ${file}`);
+      totalChanged += changes;
+      console.log(`Updated ${changes} image reference(s) in: ${file}`);
     }
   }
+
+  console.log(`\nUpdated ${totalChanged} image reference(s) in total.`);
+}
+
+// Foundry writes scene thumbnails into the *world* (worlds/<world>/assets/scenes/...)
+// rather than the module. This copies each such thumb into the module's own
+// assets/scenes/<sceneId>-thumb.webp and points the scene JSON at the module path.
+//
+// This repo is installed as a Foundry module (<Data>/modules/covalon), so the
+// Foundry user-data folder (the one containing "worlds/") is two levels above
+// the repo root.
+function getFoundryDataDir() {
+  const dataDir = path.resolve(__dirname, '..', '..', '..');
+  return fs.existsSync(path.join(dataDir, 'worlds')) ? dataDir : null;
+}
+
+function slugify(text) {
+  return String(text ?? '')
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+async function localizeSceneThumbs() {
+  const repoRoot = path.join(__dirname, '..');
+  const dataDir = getFoundryDataDir();
+  const scenesDir = path.join(repoRoot, 'assets', 'scenes');
+
+  const files = await globby(['src/packs/**/*.json'], { cwd: repoRoot });
+  const worldThumbRe = /("thumb":\s*")(worlds\/[^"]+)(")/;
+  let moved = 0;
+
+  for (const file of files) {
+    const filePath = path.join(repoRoot, file);
+    const content = fs.readFileSync(filePath, 'utf8');
+    const match = content.match(worldThumbRe);
+    if (!match) continue;
+
+    let sceneName;
+    try {
+      sceneName = JSON.parse(content).name;
+    } catch {
+      // fall through to the warning below
+    }
+    const nameSlug = slugify(sceneName);
+    if (!nameSlug) {
+      console.warn(`Warning: ${file}: no usable scene name found, can't localize thumb ${match[2]}`);
+      continue;
+    }
+
+    // <pack folder>_<scene-name>-thumb.webp, e.g. vyrm-scenes_vyrm-outpost-thumb.webp
+    const packName = path.relative('src/packs', file).split(path.sep)[0];
+    const destName = `${packName}_${nameSlug}-thumb.webp`;
+    const destPath = path.join(scenesDir, destName);
+
+    // The world's thumb is the freshest copy, so it always replaces any existing one.
+    const sourcePath = dataDir && path.join(dataDir, ...match[2].split('/'));
+    if (!sourcePath || !fs.existsSync(sourcePath)) {
+      console.warn(
+        `Warning: ${file}: thumb ${match[2]} not found` +
+        (dataDir ? ` in ${dataDir}` : ' (repo is not inside a Foundry Data/modules folder)') +
+        ', left unchanged.'
+      );
+      continue;
+    }
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    fs.copyFileSync(sourcePath, destPath);
+    console.log(`Copied thumb ${match[2]} -> assets/scenes/${destName}`);
+
+    const updated = content.replace(worldThumbRe, `$1modules/covalon/assets/scenes/${destName}$3`);
+    fs.writeFileSync(filePath, updated, 'utf8');
+    moved++;
+    console.log(`Updated thumb path in: ${file}`);
+  }
+
+  console.log(`Localized ${moved} scene thumb(s).`);
 }
 
 function printComparisonTable(stats) {
