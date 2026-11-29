@@ -4,11 +4,11 @@
   "_stats": {
     "compendiumSource": null,
     "coreVersion": "14.370",
-    "createdTime": 1794698071960,
+    "createdTime": 1795987971306,
     "duplicateSource": null,
     "exportSource": null,
     "lastModifiedBy": "H9FXC8g0quO6QRgw",
-    "modifiedTime": 1794698071965,
+    "modifiedTime": 1795988001960,
     "systemId": "pf2e",
     "systemVersion": "8.7.0"
   },
@@ -19,11 +19,10 @@
     }
   },
   "folder": "yQljZrGHEQYvwg8T",
-  "img": "icons/environment/settlement/wagon.webp",
+  "img": "https://assets.forge-vtt.com/bazaar/core/icons/environment/settlement/wagon.webp",
   "items": [],
   "name": "Transport Cart",
   "ownership": {
-    "H9FXC8g0quO6QRgw": 3,
     "default": 0
   },
   "prototypeToken": {
@@ -112,14 +111,14 @@
       "fit": "contain",
       "scaleX": 1,
       "scaleY": 1,
-      "src": "icons/environment/settlement/wagon.webp",
+      "src": "https://assets.forge-vtt.com/bazaar/core/icons/environment/settlement/wagon.webp",
       "tint": "#ffffff"
     },
     "turnMarker": {
       "animation": null,
       "disposition": false,
       "mode": 1,
-      "src": null
+      "src": "https://assets.forge-vtt.com/62879371a786eb4476374da8/Token_Selector.webp"
     },
     "width": 2
   },
@@ -136,7 +135,7 @@
       "emitsSound": "encounter",
       "hardness": 0,
       "hp": {
-        "details": "Tier*10 HP",
+        "details": "",
         "max": 0,
         "temp": 0,
         "value": 0
@@ -155,7 +154,7 @@
       "weaknesses": []
     },
     "details": {
-      "description": "<p>The Cart is an object (with object immunities and immunity to critical hits) with an AC of <strong>#DC#</strong>, reflex and fort of <strong>#Hazard 2-15 L Save#</strong>, Hardness of <strong>#Hazard 2-15 Hardness#</strong> (middle of the range), and HP of <strong>#Hazard 2-15 HP#</strong> (middle of the range).</p><ol><li><p><a href=\"https://2e.aonprd.com/Rules.aspx?ID=2864\">https://2e.aonprd.com/Rules.aspx?ID=2864</a></p></li></ol><p>Players can use the following action to move the cart.</p><p>@UUID[Item.0nfLf14ra8ZRER8N]{Drive the Cart}</p><ol><li><p>If the cart is destroyed during Encounter 2 or 3, the captive puppet dies, but the party can still bring the corpse back to complete the mission (only missing out on the possible +10% gold reward bonus and information - see Recommended Loot).</p></li></ol>",
+      "description": "<p>The Cart is an object (with object immunities and immunity to critical hits) with an AC of <strong>#DC#</strong>, reflex and fort of <strong>#Hazard 2-15 L Save#</strong>, Hardness of <strong>#Hazard 2-15 Hardness#</strong> (middle of the range), and HP of <strong>#Hazard 2-15 HP#</strong> (middle of the range).</p><ol><li><p><a href=\"https://2e.aonprd.com/Rules.aspx?ID=2864\">https://2e.aonprd.com/Rules.aspx?ID=2864</a></p></li></ol><p>Players can use the following action to move the cart.</p><p>@UUID[Compendium.covalon.vyrm-items.Item.0nfLf14ra8ZRER8N]{Drive the Cart}</p><p>The cart moving shoves any creatures blocking its movement to the side.</p><ol><li><p>If the cart is destroyed during Encounter 2 or 3, the captive puppet dies, but the party can still bring the corpse back to complete the mission (only missing out on the possible +10% gold reward bonus and information - see Recommended Loot).</p></li></ol>",
       "disable": "",
       "isComplex": false,
       "level": {
